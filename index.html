@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#070510">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Blind-Player">
+  <title>Blind-Player • Hitster-Style</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #070510;
+      --surface: rgba(18, 14, 34, 0.78);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #ffffff;
+      --muted: #a8a2c8;
+      --pink: #ff2e97;
+      --violet: #7c3aed;
+      --cyan: #22d3ee;
+      --gold: #ffbe2e;
+      --danger: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Neon Disco Background */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.45;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 320px; height: 320px; background: var(--pink); top: -100px; left: -90px; }
+    .blob-2 { width: 340px; height: 340px; background: var(--violet); bottom: -110px; right: -90px; animation-delay: -4s; }
+    .blob-3 { width: 220px; height: 220px; background: var(--cyan); top: 38%; right: -70px; opacity: 0.25; animation-delay: -8s; }
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(24px, -18px) scale(1.12); }
+    }
+
+    /* App Shell */
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 410px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 12px 6px;
+    }
+
+    .logo {
+      margin: 0 0 6px;
+      font-size: 2.15rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(120deg, #ffffff 10%, #ff7ec3 52%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 6px 20px rgba(255, 46, 151, 0.28));
+    }
+
+    .tagline {
+      margin: 0 0 26px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    /* Views */
+    .view {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      animation: fadeIn 0.28s ease;
+    }
+    .view.active {
+      display: flex;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* HOME / SCAN RING */
+    .scan-ring-wrap {
+      position: relative;
+      width: 228px;
+      height: 228px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0 30px;
+    }
+    .ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--pink), var(--violet), var(--cyan), var(--pink));
+      padding: 4px;
+      animation: spinSlow 6s linear infinite;
+      box-shadow: 0 0 42px rgba(255, 46, 151, 0.35), 0 0 60px rgba(34, 211, 238, 0.22);
+    }
+    .ring-outer::after {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #0b0818;
+    }
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-scan-circle {
+      position: relative;
+      z-index: 2;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: radial-gradient(circle at 30% 25%, #2b1e54, #120d26 70%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 16px 36px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease;
+    }
+    .btn-scan-circle:active {
+      transform: scale(0.95);
+    }
+    .btn-scan-circle .icon {
+      font-size: 3rem;
+      line-height: 1;
+    }
+    .btn-scan-circle .label {
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* SCANNER VIEW */
+    .scanner-card {
+      width: 100%;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .scanner-frame {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 14px;
+    }
+    #reader { width: 100%; }
+    #reader video { display: block; border-radius: 18px; }
+    #reader__dashboard_section { display: none !important; }
+
+    .corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border: 3.5px solid var(--cyan);
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
+    }
+    .corner.tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+    .corner.tr { top: 12px; right: 12px; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+    .corner.bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+    .corner.br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+
+    /* PLAYER VIEW (HITSTER STYLE) */
+    .player-card {
+      width: 100%;
+      background: var(--surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 26px 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .disc-stage {
+      position: relative;
+      width: 204px;
+      height: 204px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .disc-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--pink), var(--violet), var(--cyan), var(--pink));
+      padding: 4px;
+      opacity: 0.7;
+      transition: opacity 0.3s ease, box-shadow 0.3s ease;
+    }
+    .disc-ring.playing {
+      opacity: 1;
+      animation: spinSlow 4s linear infinite;
+      box-shadow: 0 0 40px rgba(255, 46, 151, 0.45), 0 0 60px rgba(34, 211, 238, 0.25);
+    }
+    .disc-ring::after {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #120d26;
+    }
+
+    .disc-center {
+      position: relative;
+      z-index: 2;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(circle, #14121f 0px, #14121f 4px, #1f1b33 5px, #14121f 7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .cover-revealed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+    .cover-revealed.visible {
+      opacity: 0.92;
+    }
+
+    .btn-play-center {
+      position: relative;
+      z-index: 3;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: linear-gradient(135deg, var(--pink), var(--violet));
+      color: #fff;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, background 0.25s ease;
+    }
+    .btn-play-center:active {
+      transform: scale(0.92);
+    }
+    .btn-play-center.playing {
+      background: rgba(15, 11, 30, 0.82);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Equalizer */
+    .eq {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      height: 20px;
+      margin-bottom: 12px;
+      opacity: 0.35;
+      transition: opacity 0.25s ease;
+    }
+    .eq.playing { opacity: 1; }
+    .eq span {
+      width: 4.5px;
+      height: 6px;
+      border-radius: 99px;
+      background: linear-gradient(to top, var(--pink), var(--cyan));
+    }
+    .eq.playing span {
+      animation: bounce 0.65s ease-in-out infinite alternate;
+    }
+    .eq.playing span:nth-child(2) { animation-delay: 0.15s; }
+    .eq.playing span:nth-child(3) { animation-delay: 0.3s; }
+    .eq.playing span:nth-child(4) { animation-delay: 0.1s; }
+    .eq.playing span:nth-child(5) { animation-delay: 0.25s; }
+    @keyframes bounce {
+      from { height: 5px; }
+      to { height: 20px; }
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--cyan));
+      transition: width 0.1s linear;
+    }
+    .time-label {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Reveal Card (Year, Title, Artist) */
+    .blind-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+    .reveal-box {
+      display: none;
+      width: 100%;
+      padding: 16px 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      margin-bottom: 16px;
+      animation: popIn 0.28s ease;
+    }
+    .reveal-box.visible {
+      display: block;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .year-big {
+      display: inline-block;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #ffd166, #ff8811);
+      color: #140c1f;
+      padding: 4px 20px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 24px rgba(255, 176, 32, 0.35);
+    }
+    .song-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .song-artist {
+      font-size: 0.94rem;
+      color: #d6d1ed;
+    }
+
+    /* Spotify Track Embed */
+    .spotify-wrap {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: 152px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #1a162b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 16px;
+    }
+    .spotify-wrap.active {
+      display: block;
+    }
+    .spotify-wrap iframe {
+      width: 100%;
+      height: 152px;
+      border: 0;
+      display: block;
+    }
+    .blind-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .blind-overlay.hidden { opacity: 0; }
+    .mask-left {
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 76px;
+      background: linear-gradient(135deg, #1b1436, #2d144a);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .mask-top-right {
+      position: absolute;
+      top: 0; right: 0; width: 76px; height: 82px;
+      background: #24133b;
+      pointer-events: auto;
+    }
+
+    /* Action Buttons */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-reveal {
+      color: #181002;
+      background: linear-gradient(135deg, #ffd166, #ff9f1c);
+      box-shadow: 0 10px 26px rgba(255, 159, 28, 0.3);
+      margin-bottom: 10px;
+    }
+    .btn-reveal.revealed {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: none;
+    }
+    .btn-next {
+      background: linear-gradient(135deg, var(--pink), var(--violet));
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.35);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Toast / Error */
+    .msg-box {
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      display: none;
+    }
+    .msg-box.error {
+      display: block;
+      background: rgba(255, 77, 109, 0.14);
+      border: 1px solid rgba(255, 77, 109, 0.34);
+      color: #ff9eb2;
+    }
+    .msg-box.info {
+      display: block;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      color: #a5f3fc;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app">
+    <h1 class="logo">Blind-Player</h1>
+    <p class="tagline" id="tagline">Karte scannen, reinhören &amp; Jahr raten</p>
+
+    <!-- 1. STARTANSICHT -->
+    <div class="view active" id="homeView">
+      <div class="scan-ring-wrap">
+        <div class="ring-outer"></div>
+        <button class="btn-scan-circle" id="startScanBtn" aria-label="QR-Code scannen">
+          <span class="icon">📷</span>
+          <span class="label">Karte scannen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. SCANNER-ANSICHT -->
+    <div class="view" id="scannerView">
+      <div class="scanner-card">
+        <div class="scanner-frame">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div id="reader"></div>
+        </div>
+        <button class="btn btn-ghost" id="cancelScanBtn">Abbrechen</button>
+      </div>
+    </div>
+
+    <!-- 3. PLAYER-ANSICHT -->
+    <div class="view" id="playerView">
+      <div class="player-card">
+        <!-- iTunes 30s Vinyl Mode -->
+        <div id="itunesMode">
+          <div class="disc-stage">
+            <div class="disc-ring" id="discRing"></div>
+            <div class="disc-center">
+              <img class="cover-revealed" id="coverImg" src="" alt="Album Cover">
+              <button class="btn-play-center" id="playPauseBtn" aria-label="Play/Pause">▶</button>
+            </div>
+          </div>
+
+          <div class="eq" id="eq">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-bar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="time-label" id="timeLabel">0:00 / 0:30</div>
+          </div>
+
+          <div class="blind-label" id="blindLabel">Tippe auf Play &amp; rate das Jahr!</div>
+
+          <div class="reveal-box" id="revealBox">
+            <div class="year-big" id="revealYear"></div>
+            <div class="song-title" id="revealTitle"></div>
+            <div class="song-artist" id="revealArtist"></div>
+          </div>
+
+          <audio id="audioEl" preload="auto"></audio>
+        </div>
+
+        <!-- Spotify Direct Track Embed Mode -->
+        <div class="spotify-wrap" id="spotifyMode">
+          <iframe id="spotifyFrame" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+          <div class="blind-overlay" id="blindOverlay">
+            <div class="mask-left">
+              <div style="font-size: 2rem; margin-bottom: 6px;">🎧</div>
+              <div style="font-weight: 800;">Song verdeckt</div>
+              <div style="font-size: 0.78rem; color: var(--muted); margin-top: 3px;">Rechts unten Play drücken</div>
+            </div>
+            <div class="mask-top-right"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-reveal" id="revealBtn">✨ Auflösen</button>
+        <button class="btn btn-next" id="nextBtn">📷 Nächste Karte</button>
+      </div>
+    </div>
+
+    <div class="msg-box" id="msgBox"></div>
+  </div>
+
+  <script>
+    const homeView = document.getElementById('homeView');
+    const scannerView = document.getElementById('scannerView');
+    const playerView = document.getElementById('playerView');
+    const tagline = document.getElementById('tagline');
+    const msgBox = document.getElementById('msgBox');
+
+    const startScanBtn = document.getElementById('startScanBtn');
+    const cancelScanBtn = document.getElementById('cancelScanBtn');
+
+    // Modes
+    const itunesMode = document.getElementById('itunesMode');
+    const spotifyMode = document.getElementById('spotifyMode');
+    const spotifyFrame = document.getElementById('spotifyFrame');
+    const blindOverlay = document.getElementById('blindOverlay');
+
+    // iTunes Elements
+    const discRing = document.getElementById('discRing');
+    const coverImg = document.getElementById('coverImg');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const eq = document.getElementById('eq');
+    const progressFill = document.getElementById('progressFill');
+    const timeLabel = document.getElementById('timeLabel');
+    const blindLabel = document.getElementById('blindLabel');
+    const revealBox = document.getElementById('revealBox');
+    const revealYear = document.getElementById('revealYear');
+    const revealTitle = document.getElementById('revealTitle');
+    const revealArtist = document.getElementById('revealArtist');
+    const audioEl = document.getElementById('audioEl');
+
+    const revealBtn = document.getElementById('revealBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let html5QrCode = null;
+    let isScanning = false;
+    let isRevealed = false;
+
+    function showView(view) {
+      homeView.classList.remove('active');
+      scannerView.classList.remove('active');
+      playerView.classList.remove('active');
+      view.classList.add('active');
+    }
+
+    function showMsg(text, type = 'error') {
+      msgBox.textContent = text;
+      msgBox.className = 'msg-box ' + type;
+    }
+
+    function clearMsg() {
+      msgBox.className = 'msg-box';
+      msgBox.textContent = '';
+    }
+
+    function extractTrackId(input) {
+      const trimmed = input.trim();
+      const urlMatch = trimmed.match(/spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]+)/i);
+      if (urlMatch) return urlMatch[1];
+      const uriMatch = trimmed.match(/spotify:track:([a-zA-Z0-9]+)/i);
+      if (uriMatch) return uriMatch[1];
+      if (/^[a-zA-Z0-9]{22}$/.test(trimmed)) return trimmed;
+      return null;
+    }
+
+    function extractSearchQuery(input) {
+      const trimmed = input.trim();
+      let raw = null;
+      const urlMatch = trimmed.match(/spotify\.com\/(?:intl-[a-z]{2}\/)?search\/([^?#]+)/i);
+      if (urlMatch) raw = urlMatch[1];
+      if (!raw) {
+        const uriMatch = trimmed.match(/spotify:search:(.+)/i);
+        if (uriMatch) raw = uriMatch[1];
+      }
+      if (!raw) return null;
+
+      let decoded = raw;
+      try {
+        decoded = decodeURIComponent(raw.replace(/\+/g, ' '));
+      } catch (e) {
+        decoded = raw.replace(/\+/g, ' ');
+      }
+      try {
+        if (/%[0-9A-Fa-f]{2}/.test(decoded)) {
+          decoded = decodeURIComponent(decoded);
+        }
+      } catch (e) {}
+
+      decoded = decoded.replace(/\/(tracks|artists|albums|playlists)$/i, '');
+      decoded = decoded.replace(/\b(track|artist|album|year):/gi, ' ').replace(/\s+/g, ' ').trim();
+      return decoded || null;
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec)) return '0:00';
+      const s = Math.floor(sec);
+      return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
+    }
+
+    function setPlayingVisual(playing) {
+      discRing.classList.toggle('playing', playing);
+      eq.classList.toggle('playing', playing);
+      playPauseBtn.classList.toggle('playing', playing);
+      playPauseBtn.textContent = playing ? '⏸' : '▶';
+    }
+
+    function setRevealed(show) {
+      isRevealed = show;
+      if (show) {
+        blindOverlay.classList.add('hidden');
+        blindLabel.classList.add('hidden');
+        revealBox.classList.add('visible');
+        if (coverImg.src) coverImg.classList.add('visible');
+        revealBtn.textContent = '🙈 Wieder verdecken';
+        revealBtn.classList.add('revealed');
+      } else {
+        blindOverlay.classList.remove('hidden');
+        blindLabel.classList.remove('hidden');
+        revealBox.classList.remove('visible');
+        coverImg.classList.remove('visible');
+        revealBtn.textContent = '✨ Auflösen';
+        revealBtn.classList.remove('revealed');
+      }
+    }
+
+    function resetPlayerState() {
+      audioEl.pause();
+      audioEl.src = '';
+      setPlayingVisual(false);
+      progressFill.style.width = '0%';
+      timeLabel.textContent = '0:00 / 0:30';
+      spotifyFrame.src = '';
+      itunesMode.classList.add('hidden');
+      spotifyMode.classList.remove('active');
+      setRevealed(false);
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+        } catch (e) {}
+      }
+      isScanning = false;
+    }
+
+    async function startScanner() {
+      clearMsg();
+      resetPlayerState();
+      if (typeof Html5Qrcode === 'undefined') {
+        showMsg('QR-Scanner konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
+        showView(homeView);
+        return;
+      }
+
+      tagline.textContent = 'QR-Code in den Rahmen halten';
+      showView(scannerView);
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('reader');
+      }
+
+      try {
+        isScanning = true;
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          async (decodedText) => {
+            await stopScanner();
+            await handleScannedCode(decodedText);
+          },
+          () => {}
+        );
+      } catch (err) {
+        isScanning = false;
+        showView(homeView);
+        tagline.textContent = 'Karte scannen, reinhören & Jahr raten';
+        showMsg('Kamera nicht verfügbar oder blockiert. Bitte Seite über HTTPS öffnen und Kamerazugriff erlauben.');
+      }
+    }
+
+    async function loadItunes(query) {
+      showMsg('Suche Hörprobe…', 'info');
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1&country=DE`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (!data.results || !data.results.length || !data.results[0].previewUrl) {
+          showView(homeView);
+          tagline.textContent = 'Karte scannen, reinhören & Jahr raten';
+          showMsg('Kein Song mit Hörprobe gefunden für: „' + query + '“');
+          return;
+        }
+
+        const track = data.results[0];
+        coverImg.src = (track.artworkUrl100 || '').replace('100x100', '400x400');
+        revealYear.textContent = track.releaseDate ? track.releaseDate.slice(0, 4) : '—';
+        revealTitle.textContent = track.trackName || 'Unbekannter Titel';
+        revealArtist.textContent = track.artistName || 'Unbekannter Interpret';
+
+        audioEl.src = track.previewUrl;
+        audioEl.load();
+
+        clearMsg();
+        setRevealed(false);
+        itunesMode.classList.remove('hidden');
+        spotifyMode.classList.remove('active');
+        tagline.textContent = 'Hör gut hin – aus welchem Jahr?';
+        showView(playerView);
+        if (navigator.vibrate) navigator.vibrate(60);
+      } catch (err) {
+        showView(homeView);
+        tagline.textContent = 'Karte scannen, reinhören & Jahr raten';
+        showMsg('Fehler bei der Songsuche. Bitte Internetverbindung prüfen.');
+      }
+    }
+
+    async function handleScannedCode(text) {
+      const trackId = extractTrackId(text);
+      if (trackId) {
+        clearMsg();
+        resetPlayerState();
+        spotifyFrame.src = `https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`;
+        itunesMode.classList.add('hidden');
+        spotifyMode.classList.add('active');
+        tagline.textContent = 'Hör gut hin – aus welchem Jahr?';
+        showView(playerView);
+        if (navigator.vibrate) navigator.vibrate(60);
+        return;
+      }
+
+      const searchQuery = extractSearchQuery(text);
+      if (searchQuery) {
+        await loadItunes(searchQuery);
+        return;
+      }
+
+      showView(homeView);
+      tagline.textContent = 'Karte scannen, reinhören & Jahr raten';
+      showMsg('Kein gültiger Spotify-QR-Code erkannt.');
+    }
+
+    // Events
+    startScanBtn.addEventListener('click', startScanner);
+
+    cancelScanBtn.addEventListener('click', async () => {
+      await stopScanner();
+      clearMsg();
+      tagline.textContent = 'Karte scannen, reinhören & Jahr raten';
+      showView(homeView);
+    });
+
+    playPauseBtn.addEventListener('click', () => {
+      if (audioEl.paused) {
+        audioEl.play().then(() => setPlayingVisual(true)).catch(() => {
+          showMsg('Wiedergabe blockiert. Bitte nochmal auf Play tippen.');
+        });
+      } else {
+        audioEl.pause();
+        setPlayingVisual(false);
+      }
+    });
+
+    audioEl.addEventListener('timeupdate', () => {
+      const dur = audioEl.duration || 30;
+      progressFill.style.width = Math.min(100, (audioEl.currentTime / dur) * 100) + '%';
+      timeLabel.textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(dur)}`;
+    });
+
+    audioEl.addEventListener('ended', () => {
+      setPlayingVisual(false);
+    });
+
+    revealBtn.addEventListener('click', () => {
+      setRevealed(!isRevealed);
+    });
+
+    nextBtn.addEventListener('click', startScanner);
+  </script>
+</body>
+</html>
